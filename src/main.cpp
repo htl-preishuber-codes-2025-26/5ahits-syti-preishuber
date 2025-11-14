@@ -1,38 +1,42 @@
-#include <avr/io.h>
-#include <util/delay.h>
-#include <stdint.h>
-#include "example_lib/math.h"
+#include <Arduino.h>
+#include "LiquidCrystalDisplay.h"
 
-static uint8_t leds_on = 0x00;
-static uint8_t leds_off = 0x00;
-constexpr uint16_t pause = 250;
-
-void app_init()
+unsigned char USART_Receive( void )
 {
-  // configure all pins of port F as outputs
-  DDRF = 0xFF;
-
-  // configure start value
-  leds_on = 0x01;
+/* Wait for data to be received */
+while ( !(UCSR0A & (1<<RXC0)) )
+;
+/* Get and return received data from buffer */
+return UDR0;
 }
 
-void app_run()
-{
-  while(1)
+ void setup()
   {
-    PORTF = leds_on;
-    _delay_ms(pause);
+    //Baud Rate
+    unsigned int ubrr = 103;
+    UBRR0H = (unsigned char)(ubrr>>8);
+    UBRR0L = (unsigned char)ubrr;
+    /* Enable receiver and transmitter */
+    UCSR0B = (1<<RXEN0)|(1<<TXEN0);
+    /* Set frame format: 8data, 2stop bit */
+    UCSR0C = (1<<USBS0)|(3<<UCSZ00);
 
-    PORTF = leds_off;
-    _delay_ms(pause);
-
-    leds_on = example_lib::add(leds_on, 1);
+    LCD::display.init();
+    LCD::display.setBacklight(50);
+    LCD::display.setCursor(0,0);
+    //LCD::display.print("Input Ready!"); 
   }
+
+
+void loop()
+{
+//LCD::display.clear();
+unsigned char data = USART_Receive();
+String trasmittedchar = String((char)data);
+if(trasmittedchar == "#") {
+    LCD::display.clear();
+} else {
+    LCD::display.print(trasmittedchar);
 }
 
-int main()
-{
-  app_init();
-  app_run();
-  return 0;
 }
