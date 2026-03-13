@@ -1,38 +1,30 @@
-#include <avr/io.h>
+#include <Arduino.h>
 #include <util/delay.h>
 #include <stdint.h>
-#include "example_lib/math.h"
+#include "i2c/scanner.h"
 
-static uint8_t leds_on = 0x00;
-static uint8_t leds_off = 0x00;
-constexpr uint16_t pause = 250;
-
-void app_init()
+void setup()
 {
-  // configure all pins of port F as outputs
-  DDRF = 0xFF;
-
-  // configure start value
-  leds_on = 0x01;
+  Serial.begin(115200);
+  i2c::init(100*1000);
 }
 
-void app_run()
+void loop()
 {
-  while(1)
+  uint8_t found = 0;
+  Serial.println("Scanning ...");
+
+  for (uint8_t addr = 1; addr < 127; addr++)
   {
-    PORTF = leds_on;
-    _delay_ms(pause);
-
-    PORTF = leds_off;
-    _delay_ms(pause);
-
-    leds_on = example_lib::add(leds_on, 1);
+    if (i2c::probe(addr))
+    {
+      Serial.print("Found: 0x");
+      Serial.println(addr, HEX);
+      found++;
+    }
+    _delay_ms(10);
   }
-}
-
-int main()
-{
-  app_init();
-  app_run();
-  return 0;
+  Serial.print("Total: ");
+  Serial.println(found);
+  _delay_ms(5000);
 }
