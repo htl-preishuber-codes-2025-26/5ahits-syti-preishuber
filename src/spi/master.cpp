@@ -16,11 +16,13 @@ namespace spi::master
     DDRB |=  (1 << PB2); // MOSI
     DDRB &= ~(1 << PB3); // MISO
 
+    PORTB |= (1 << PB0);
+
     SPCR = 0x00;
     SPCR |=  (1 << SPE);  // Enable
-    SPCR &= ~(1 << DORD); // Data order (LSB first)
+    //SPCR |=  (1 << DORD); // Data order (LSB first)
     SPCR |=  (1 << MSTR); // Set Master
-    SPCR &= ~(1 << CPOL);
+    SPCR |=  (1 << CPOL);
     SPCR &= ~(1 << CPHA);
     SPCR &= ~(1 << SPR1);
     SPCR |=  (1 << SPR0);
@@ -28,6 +30,10 @@ namespace spi::master
     SPSR &= ~(1 << SPI2X);
   }
 
+  ISR(SPI_STC_vect)
+  {
+    // Interrupt Service Routine for SPI Serial Transfer Complete
+  }
   void run()
   {
     while(1)
@@ -36,8 +42,7 @@ namespace spi::master
       while(!(SPSR & (1 << SPIF)));
       (void)SPDR;
 
-      PORTF ^= 0xFF;
-      _delay_ms(250);
+      _delay_ms(10);
     }
 
   }
